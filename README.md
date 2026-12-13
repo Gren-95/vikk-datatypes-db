@@ -1,5 +1,110 @@
 # SQL Homework for Vikk
 
+A school project: a normalized MySQL schema for a taxi service, with sample data and an ER diagram.
+
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?logo=mysql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![phpMyAdmin](https://img.shields.io/badge/phpMyAdmin-6C78AF?logo=phpmyadmin&logoColor=white)
+![Mermaid](https://img.shields.io/badge/Mermaid-FF3670?logo=mermaid&logoColor=white)
+
+![phpMyAdmin showing the eight tables of the taxi database after importing dump.sql](docs/screenshots/phpmyadmin-tables.png)
+
+## Screenshots
+
+The hero image above shows the eight tables of the taxi schema after importing `dump.sql`, in phpMyAdmin.
+
+![Structure of the orders table in phpMyAdmin](docs/screenshots/orders-table-structure.png)
+
+The `orders` table: column types, UNSIGNED keys, the status ENUM and the comments explaining each type choice.
+
+## Schema Diagram
+
+The ER diagram from `schema.mmd`, rendered by GitHub:
+
+```mermaid
+erDiagram
+    DRIVERS {
+        int id PK "Unikaalne identifikaator iga juhi jaoks"
+        string name "Juhi nimi"
+        string license_number "Unikaalne litsentsinumber"
+        string phone_number "Telefoninumber"
+        string email "E-posti aadress"
+        date hire_date "Tööle asumise kuupäev"
+    }
+
+    VEHICLE_MAKES {
+        int id PK "Unikaalne identifikaator iga sõiduki marki jaoks"
+        string make "Sõiduki mark"
+    }
+
+    VEHICLE_MODELS {
+        int id PK "Unikaalne identifikaator iga sõiduki mudeli jaoks"
+        string model "Sõiduki mudel"
+        int make_id FK "Võõrvõti, mis viitab sõiduki margile"
+    }
+
+    VEHICLES {
+        int id PK "Unikaalne identifikaator iga sõiduki jaoks"
+        int driver_id FK "Võõrvõti, mis viitab juhile"
+        int make_id FK "Võõrvõti, mis viitab sõiduki margile"
+        int model_id FK "Võõrvõti, mis viitab sõiduki mudelile"
+        year year "Tootmisaasta"
+        string license_plate "Sõiduki registreerimisnumber"
+    }
+
+    ORDERS {
+        int id PK "Unikaalne identifikaator iga tellimuse jaoks"
+        int customer_id FK "Võõrvõti, mis viitab kliendile"
+        int vehicle_id FK "Võõrvõti, mis viitab sõidukile"
+        datetime order_date "Tellimuse kuupäev ja kellaaeg"
+        string pickup_location "Korjamise asukoht"
+        string dropoff_location "Kohaletoimetamise asukoht"
+        enum status "Tellimuse olek"
+    }
+
+    CLIENT_FEEDBACK {
+        int id PK "Unikaalne identifikaator iga tagasiside jaoks"
+        int order_id FK "Võõrvõti, mis viitab tellimusele"
+        text feedback "Tagasiside tekst"
+        datetime created_at "Tagasiside loomise ajamärk"
+    }
+
+    RATINGS {
+        int id PK "Unikaalne identifikaator iga hinnangu jaoks"
+        int order_id FK "Võõrvõti, mis viitab tellimusele"
+        int rating "Hinnangu väärtus"
+        datetime created_at "Hinnangu loomise ajamärk"
+    }
+
+    ROUTE {
+        int id PK "Unikaalne identifikaator iga marsruudi jaoks"
+        int order_id FK "Võõrvõti, mis viitab tellimusele"
+        text route_description "Marsruudi kirjeldus"
+        decimal distance "Marsruudi kaugus"
+        int estimated_time "Hinnanguline aeg minutites"
+    }
+
+    %% Relationships
+    DRIVERS ||--o{ VEHICLES : "omab"
+    VEHICLE_MAKES ||--o{ VEHICLE_MODELS : "omab"
+    VEHICLE_MODELS ||--o{ VEHICLES : "kasutatakse"
+    VEHICLES ||--o{ ORDERS : "kasutatakse"
+    ORDERS ||--o{ CLIENT_FEEDBACK : "saab"
+    ORDERS ||--o{ RATINGS : "hinnatakse"
+    ORDERS ||--o{ ROUTE : "moodustab"
+```
+
+## Running It Locally
+
+`compose.yml` starts MySQL 5.7 and phpMyAdmin. The compose file does not load `dump.sql` by itself, so import it once the database is up:
+
+```bash
+docker compose -f compose.yml up -d
+docker compose exec -T db mysql -uroot -proot_password my_database < dump.sql
+```
+
+Then open phpMyAdmin at http://localhost:8080 (it logs in as `root` automatically). Stop and remove everything with `docker compose down -v`.
+
 ## Project Overview
 
 This project focuses on designing a database for a taxi system application. The database schema is structured to manage various entities involved in the taxi service, including drivers, vehicles, orders, client feedback, ratings, and routes.
